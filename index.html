@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Los 21 Años de Areliz</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #ff6a00;
+        }
+
+        #canvasContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #text-container {
+            position: absolute;
+            top: 7%;
+            left: 6%;
+            width: 88%;
+            z-index: 10;
+            color: #ffffff;
+            font-size: 1.2rem;
+            font-weight: 600;
+            line-height: 1.6;
+            text-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
+            pointer-events: none;
+        }
+
+        .highlight {
+            color: #fff600;
+            text-shadow: 0 0 12px #ff0055, 0 0 25px #ff0055;
+            font-weight: 800;
+            font-size: 1.4rem;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 3px;
+            height: 1.3rem;
+            background-color: #ffffff;
+            animation: blink 0.8s infinite;
+            vertical-align: middle;
+            margin-left: 4px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        #gift-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.7);
+            width: 82%;
+            max-width: 310px;
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), inset 0 0 20px rgba(255, 255, 255, 0.15);
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+            color: #ffffff;
+        }
+
+        #gift-modal.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        #modal-title {
+            margin: 0 0 12px 0;
+            font-size: 1.4rem;
+            color: #fff600;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            font-weight: 700;
+        }
+
+        #modal-text {
+            margin: 0 0 24px 0;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            font-weight: 500;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        #modal-btn {
+            background: linear-gradient(135deg, #ff0055, #ff5500);
+            border: none;
+            padding: 12px 30px;
+            color: white;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            box-shadow: 0 6px 20px rgba(255, 0, 85, 0.45);
+            cursor: pointer;
+            outline: none;
+            transition: transform 0.2s;
+        }
+
+        #modal-btn:active {
+            transform: scale(0.95);
+        }
+
+        #hint {
+            position: absolute;
+            bottom: 3%;
+            width: 100%;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.85rem;
+            font-weight: 500;
+            z-index: 5;
+            letter-spacing: 0.5px;
+            pointer-events: none;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+            animation: pulseHint 2s infinite ease-in-out;
+        }
+
+        @keyframes pulseHint {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.03); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="text-container">
+        <span id="typewriter"></span><span class="cursor"></span>
+    </div>
+
+    <div id="hint">🎁 ¡Toca las cajitas mágicas que caen del cielo! ✨</div>
+
+    <div id="gift-modal">
+        <h3 id="modal-title">💝 Deseo para Areliz</h3>
+        <p id="modal-text">Cargando magia...</p>
+        <button id="modal-btn" onclick="closeModal()">Guardar en el corazón ❤️</button>
+    </div>
+
+    <div id="canvasContainer">
+        <canvas id="mainCanvas"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("mainCanvas");
+        const ctx = canvas.getContext("2d");
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- POEMA DEDICADO A ARELIZ ---
+        const phrases = [
+            "Areliz... ✨",
+            "Mira cómo este atardecer empieza a cambiar...",
+            "Hoy dejas una hermosa huella en el tiempo.",
+            "¡Felices <span class='highlight'>21 Años</span>! 🎂🎉",
+            "A medida que tus sueños cobran vida,",
+            "el cielo se llena de luces en tu honor...",
+            "Dándole paso a una noche mágica e iluminada,",
+            "repleta de estrellas y bendiciones para ti.",
+            "Pide un gran deseo al universo...",
+            "¡Que tengas un año inolvidable y feliz! 💖🌌"
+        ];
+
+        // --- GRAN EXPANSIÓN DE MENSAJES HERMOSOS (27 MENSAJES ÚNICOS) ---
+        const giftWishes = [
+            "✨ AMOR Y LUZ: Que tus 21 años estén repletos de risas genuinas, abrazos infinitos y personas que valoren toda la magia pura que llevas dentro.",
+            "🌟 SUEÑOS CUMPLIDOS: El universo entero conspira hoy a tu favor. ¡Tienes la fuerza y el brillo para conquistar todo lo que sueñes este año!",
+            "💫 ALEGRÍA INFINITA: Nunca olvides que tu sonrisa ilumina el mundo entero. ¡Sigue brillando con esa chispa única y espectacular, Areliz!",
+            "🔮 GRANDES AVENTURAS: Que esta nueva etapa te regale caminos maravillosos por descubrir, recuerdos dorados y sorpresas inolvidables.",
+            "🍀 PAZ Y FELICIDAD: Te deseo una felicidad inmensa y duradera, paz en cada rincón de tu alma y que la vida te mime hoy y siempre.",
+            "🌺 ÉXITO BRILLANTE: Que cada paso que des a partir de hoy te acerque a la versión más grande y hermosa de ti misma. ¡El éxito es tuyo!",
+            "🎈 MOMENTOS MÁGICOS: Que tus días se llenen de pequeños milagros, hermosos atardeceres y memorias imborrables al lado de quienes te aman.",
+            "🪐 PROPÓSITO DIVINO: Que encuentres claridad e inspiración en cada meta. Tienes un corazón de oro capaz de transformar todo a tu alrededor.",
+            "🌻 ENERGÍA RADIANTE: Deseo para ti una salud inquebrantable, una energía vibrante y una mente llena de tranquilidad para disfrutar la vida.",
+            "🎨 PASIÓN INFINITA: Que nunca te falte la pasión por lo que haces. Que tu vida sea un lienzo pintado con los colores más felices del mundo.",
+            "🧸 LAZOS SINCEROS: Que siempre estés rodeada de personas reales que multipliquen tus alegrías y te sostengan con el corazón en cada paso.",
+            "🌈 ESPERANZA REBOSANTE: Que incluso en los días grises encuentres un arcoíris de esperanza, recordando que tu luz interior es indestructible.",
+            "💎 VALOR INMENSO: Eres una joya única en este mundo, Areliz. Nunca dudes de tu inmenso valor, de tu inteligencia ni de tu hermosa esencia.",
+            "🍯 DULZURA Y TERNURA: Que el destino te trate siempre con la misma dulzura, amor y respeto que tú le entregas desinteresadamente a los demás.",
+            "🚀 LOGROS GRANDIOSOS: Que este año 21 celebres grandes victorias personales, profesionales y emocionales. ¡Vuela alto, el cielo es tu límite!",
+            "🌌 MAGIA EN EL ALMA: Que la chispa divina que vive en ti nunca deje de brillar. Eres un ser especial que llena de luz el camino de los demás.",
+            "🌊 ABUNDANCIA TOTAL: Que la prosperidad, el amor puro y las bendiciones fluyan hacia ti como un río inagotable en esta maravillosa edad.",
+            "👑 REINA DE TU DESTINO: Que este año 21 te recuerde que eres la dueña absoluta de tu camino. Confía en tu intuición y camina con paso firme y seguro.",
+            "🍁 SABIDURÍA Y CRECIMIENTO: Que cada experiencia se convierta en una hermosa lección de vida que te haga más fuerte, sabia y bondadosa.",
+            "🍿 RISAS COMPARTIDAS: Que nunca te falten esos momentos de diversión espontánea, anécdotas locas y carcajadas que llenan el alma de juventud eterna.",
+            "🕯️ FE INQUEBRANTABLE: Que en tu corazón siempre viva una llama de fe y confianza. Eres capaz de superar cualquier tormenta y salir brillando más fuerte.",
+            "🕊️ LIBERTAD ABSOLUTA: Deseo que tengas las alas lo suficientemente fuertes para volar hacia donde dicte tu corazón, libre de miedos y ataduras.",
+            "🌸 ESENCIA PURA: Que el mundo nunca cambie la pureza de tus sentimientos. Tu autenticidad es tu superpoder más grande, Areliz.",
+            "🌙 NOCHES DE PAZ: Que cada día termine con la mente tranquila, el corazón agradecido y la certeza absoluta de que mañana será aún más hermoso.",
+            "🍂 GRATITUD INFINITA: Que la gratitud sea tu guía diaria, permitiéndote ver la belleza oculta en las cosas más simples y sinceras de la vida.",
+            "🏰 UN FUTURO DORADO: Todo el esfuerzo que haces hoy construirá un mañana espectacular. ¡Tu futuro está lleno de brillo, éxitos y bendiciones!",
+            "🍿 MOMENTOS DE ORO: Te deseo instantes tan felices y plenos que se queden grabados para siempre en tu memoria como tus tesoros más preciados."
+        ];
+
+        let currentPhraseIndex = 0;
+        let currentCharIndex = 0;
+        let currentHTML = "";
+        let textStarted = false;
+        const typewriterElement = document.getElementById("typewriter");
+
+        function typeText() {
+            if (currentPhraseIndex < phrases.length) {
+                let currentPhrase = phrases[currentPhraseIndex];
+                if (currentPhrase.charAt(currentCharIndex) === '<') {
+                    let closingTagIndex = currentPhrase.indexOf('>', currentCharIndex);
+                    currentCharIndex = closingTagIndex + 1;
+                }
+                let visibleText = currentPhrase.substring(0, currentCharIndex);
+                if (currentCharIndex === 0 && currentPhraseIndex > 0) currentHTML += "<br>";
+                
+                typewriterElement.innerHTML = currentHTML + visibleText;
+                
+                if (currentCharIndex < currentPhrase.length) {
+                    currentCharIndex++;
+                    setTimeout(typeText, 45);
+                } else {
+                    currentHTML += currentPhrase + " ";
+                    currentPhraseIndex++;
+                    currentCharIndex = 0;
+                    setTimeout(typeText, 1600);
+                }
+            }
+        }
+
+        function drawRoundRect(x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawHeart(x, y, size, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.bezierCurveTo(x - size/2, y - size/2, x - size, y, x, y + size);
+            ctx.bezierCurveTo(x + size, y, x + size/2, y - size/2, x, y);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // --- CLASE ESTRUCTURAL DEL ÁRBOL MAJESTUOSO ---
+        class Branch {
+            constructor(startX, startY, angle, length, width, depth, maxDepth) {
+                this.startX = startX;
+                this.startY = startY;
+                this.angle = angle;
+                this.length = length;
+                this.width = width;
+                this.depth = depth;
+                this.maxDepth = maxDepth;
+                this.currentLength = 0;
+                this.grown = false;
+                this.children = [];
+                this.swayOffset = Math.random() * 120;
+            }
+
+            update() {
+                if (!this.grown) {
+                    this.currentLength += (this.length / 35);
+                    if (this.currentLength >= this.length) {
+                        this.currentLength = this.length;
+                        this.grown = true;
+                        this.spawnChildren();
+                    }
+                } else {
+                    for (let child of this.children) child.update();
+                }
+            }
+
+            draw(pX, pY, totalSway) {
+                this.startX = pX;
+                this.startY = pY;
+                let sway = Math.sin(globalTime + this.swayOffset) * 0.014 * (this.depth + 1);
+                let finalAngle = this.angle + totalSway + sway;
+
+                let endX = this.startX + Math.cos(finalAngle) * this.currentLength;
+                let endY = this.startY + Math.sin(finalAngle) * this.currentLength;
+
+                ctx.beginPath();
+                ctx.moveTo(this.startX, this.startY);
+                ctx.lineTo(endX, endY);
+                
+                ctx.strokeStyle = '#22100f';
+                ctx.lineWidth = Math.max(0.8, this.width * (1 - (this.currentLength / this.length) * 0.15));
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                if (this.grown) {
+                    for (let child of this.children) {
+                        child.draw(endX, endY, totalSway + sway);
+                    }
+                }
+            }
+
+            spawnChildren() {
+                if (this.depth >= this.maxDepth) return;
+                let branchCount = this.depth === 0 ? 3 : 2 + Math.floor(Math.random() * 2);
+                for (let i = 0; i < branchCount; i++) {
+                    let factor = branchCount === 3 ? 0.45 : 0.35;
+                    let angleVar = (Math.random() * factor * 2) - factor;
+                    let newAngle = this.angle + angleVar;
+                    let newLen = this.length * (0.68 + Math.random() * 0.15);
+                    let newWidth = this.width * 0.62;
+                    this.children.push(new Branch(0, 0, newAngle, newLen, newWidth, this.depth + 1, this.maxDepth));
+                }
+            }
+        }
+
+        // --- SISTEMAS AMBIENTALES DE ALTA FIDELIDAD ---
+        let globalTime = 0;
+        let skyProgress = 0;
+        let stars = [];
+        let leaves = [];
+        let fireworkRockets = [];
+        let fireworkParticles = [];
+        let fallingGifts = [];
+        let magicSparkles = [];
+
+        const maxTreeDepth = 5;
+        let rootTrunk = new Branch(0, 0, -Math.PI / 2, 1, 14, 0, maxTreeDepth);
+
+        for (let i = 0; i < 65; i++) {
+            stars.push({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight * 0.65,
+                size: 0.7 + Math.random() * 1.4,
+                alpha: Math.random(),
+                speed: 0.012 + Math.random() * 0.018
+            });
+        }
+
+        function lerpColor(c1, c2, f) {
+            let r = Math.round(c1[0] + (c2[0] - c1[0]) * f);
+            let g = Math.round(c1[1] + (c2[1] - c1[1]) * f);
+            let b = Math.round(c1[2] + (c2[2] - c1[2]) * f);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function initBeautifulCanopy() {
+            leaves = [];
+            const palette = [
+                '#ff0055', '#ff3366', '#ff5e84', '#ff8fa3', 
+                '#c9184a', '#ffb3c1', '#ff1f53', '#ffa6c9', 
+                '#ffcbd5', '#ffef00'
+            ];
+            for (let i = 0; i < 900; i++) {
+                let t = Math.random() * Math.PI * 2;
+                let x = 16 * Math.pow(Math.sin(t), 3);
+                let y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+
+                let spread = 0.1 + Math.random() * 0.95;
+                let scale = 11.5;
+
+                leaves.push({
+                    relX: x * scale * spread,
+                    relY: (y * scale * spread) - 25,
+                    targetSize: 2 + Math.random() * 5,
+                    currentSize: 0,
+                    color: palette[Math.floor(Math.random() * palette.length)],
+                    delay: Math.random() * 250,
+                    phase: Math.random() * Math.PI * 2,
+                    wobbleSpeed: 0.015 + Math.random() * 0.02
+                });
+            }
+        }
+        initBeautifulCanopy();
+
+        // --- SISTEMA DE FUEGOS ARTIFICIALES ---
+        class FireworkRocket {
+            constructor() {
+                this.x = 60 + Math.random() * (canvas.width - 120);
+                this.y = canvas.height + 10;
+                this.targetY = 70 + Math.random() * (canvas.height * 0.38);
+                this.speed = 4.5 + Math.random() * 2.5;
+                this.color = ['#ff0055', '#00ffcc', '#ffdd00', '#ff00ff', '#00ff00', '#00ffff', '#ff5500'][Math.floor(Math.random() * 7)];
+                this.alive = true;
+            }
+            update() {
+                this.y -= this.speed;
+                if (this.y <= this.targetY) {
+                    this.alive = false;
+                    this.explode();
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                for (let i = 0; i < 6; i++) {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${1 - i / 6})`;
+                    ctx.fillRect(this.x + (Math.random() - 0.5) * 4, this.y + (i * 4), 2, 2);
+                }
+                ctx.restore();
+            }
+            explode() {
+                let particleCount = 55 + Math.floor(Math.random() * 20);
+                for (let i = 0; i < particleCount; i++) {
+                    let angle = Math.random() * Math.PI * 2;
+                    let speed = 1.2 + Math.random() * 4.2;
+                    fireworkParticles.push({
+                        x: this.x,
+                        y: this.targetY,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        color: this.color,
+                        decay: 0.01 + Math.random() * 0.012,
+                        size: 1.8 + Math.random() * 2.2
+                    });
+                }
+            }
+        }
+
+        // --- CLASE DE CAJAS DE REGALO OPTIMIZADA ---
+        class Present {
+            constructor() {
+                this.x = 40 + Math.random() * (canvas.width - 80);
+                this.y = -50;
+                this.speed = 0.95 + Math.random() * 1.2; 
+                this.size = 25;
+                this.rotation = Math.random() * 0.4 - 0.2;
+                this.rotSpeed = (Math.random() - 0.5) * 0.02;
+                this.pulse = Math.random() * Math.PI;
+                this.wish =giftWishes[Math.floor(Math.random() * giftWishes.length)];
+            }
+
+            update() {
+                this.y += this.speed;
+                this.rotation += this.rotSpeed;
+                this.pulse += 0.04;
+                
+                if (Math.random() < 0.25) {
+                    magicSparkles.push({
+                        x: this.x + (Math.random() - 0.5) * this.size,
+                        y: this.y,
+                        size: 1.5 + Math.random() * 2,
+                        alpha: 1,
+                        decay: 0.02,
+                        vx: (Math.random() - 0.5) * 0.6
+                    });
+                }
+
+                if (this.y > canvas.height + 50) {
+                    this.y = -50;
+                    this.x = 40 + Math.random() * (canvas.width - 80);
+                    this.wish = giftWishes[Math.floor(Math.random() * giftWishes.length)]; 
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                
+                let animatedSize = this.size + Math.sin(this.pulse) * 1.8;
+                
+                ctx.shadowBlur = 14;
+                ctx.shadowColor = "#ff0055";
+
+                let boxGrad = ctx.createLinearGradient(-animatedSize/2, -animatedSize/2, animatedSize/2, animatedSize/2);
+                boxGrad.addColorStop(0, "#ff1f66");
+                boxGrad.addColorStop(1, "#b9003c");
+                ctx.fillStyle = boxGrad;
+                
+                drawRoundRect(-animatedSize/2, -animatedSize/2, animatedSize, animatedSize, 6);
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = "#ffe042";
+                
+                ctx.fillRect(-animatedSize/7, -animatedSize/2, animatedSize/3.5, animatedSize);
+                ctx.fillRect(-animatedSize/2, -animatedSize/7, animatedSize, animatedSize/3.5);
+
+                ctx.strokeStyle = "#ffe042";
+                ctx.lineWidth = 2.5;
+                
+                ctx.beginPath();
+                ctx.bezierCurveTo(0, -animatedSize/2, -animatedSize/3, -animatedSize * 0.75, -animatedSize/8, -animatedSize/2);
+                ctx.bezierCurveTo(0, -animatedSize/2, animatedSize/3, -animatedSize * 0.75, animatedSize/8, -animatedSize/2);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        }
+
+        // --- BUCLE PRINCIPAL DE RENDERIZADO Y FÍSICA ---
+        function animationFrameLoop() {
+            globalTime += 0.02;
+
+            if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+                resize();
+            }
+
+            if (rootTrunk.grown && skyProgress < 1) {
+                skyProgress += 0.0022;
+            }
+
+            let sunsetT = [252, 92, 125]; 
+            let sunsetB = [245, 187, 85]; 
+            let nightT = [10, 8, 32];     
+            let nightB = [2, 1, 8];       
+
+            let topSky = lerpColor(sunsetT, nightT, skyProgress);
+            let botSky = lerpColor(sunsetB, nightB, skyProgress);
+
+            let skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGrad.addColorStop(0, topSky);
+            skyGrad.addColorStop(1, botSky);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (skyProgress > 0.1) {
+                ctx.save();
+                ctx.globalAlpha = skyProgress;
+                
+                let moonX = canvas.width - 65;
+                let moonY = 85;
+                
+                let halo = ctx.createRadialGradient(moonX, moonY, 5, moonX, moonY, 45);
+                halo.addColorStop(0, "rgba(255, 255, 250, 1)");
+                halo.addColorStop(0.3, "rgba(255, 255, 230, 0.3)");
+                halo.addColorStop(1, "rgba(255, 255, 255, 0)");
+                ctx.fillStyle = halo;
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, 45, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            if (skyProgress > 0.2) {
+                ctx.save();
+                for (let star of stars) {
+                    star.alpha += star.speed;
+                    if (star.alpha > 1 || star.alpha < 0.15) star.speed = -star.speed;
+                    ctx.fillStyle = `rgba(255, 255, 255, ${Math.abs(star.alpha) * skyProgress})`;
+                    ctx.fillRect(star.x, star.y, star.size, star.size);
+                }
+                ctx.restore();
+            }
+
+            for (let i = magicSparkles.length - 1; i >= 0; i--) {
+                let s = magicSparkles[i];
+                s.y += 0.4;
+                s.x += s.vx;
+                s.alpha -= s.decay;
+                if (s.alpha <= 0) {
+                    magicSparkles.splice(i, 1);
+                } else {
+                    ctx.fillStyle = `rgba(255, 235, 70, ${s.alpha})`;
+                    ctx.fillRect(s.x, s.y, s.size, s.size);
+                }
+            }
+
+            let tStartX = canvas.width / 2;
+            let tStartY = canvas.height * 0.85;
+            let tLength = Math.min(canvas.width, canvas.height) * 0.168;
+            rootTrunk.length = tLength;
+
+            rootTrunk.update();
+            rootTrunk.draw(tStartX, tStartY, Math.sin(globalTime * 0.5) * 0.004);
+
+            if (rootTrunk.grown) {
+                let currentLeavesOnScreen = 0;
+                let leafWindOffset = Math.sin(globalTime * 0.45) * 14;
+                let canopyCenterX = canvas.width / 2;
+                let canopyCenterY = tStartY - tLength * 1.88;
+
+                for (let leaf of leaves) {
+                    if (leaf.delay > 0) {
+                        leaf.delay--;
+                    } else if (leaf.currentSize < leaf.targetSize) {
+                        leaf.currentSize += 0.15;
+                    } else {
+                        currentLeavesOnScreen++;
+                    }
+
+                    if (leaf.currentSize > 0) {
+                        leaf.phase += leaf.wobbleSpeed;
+                        let xFinal = canopyCenterX + leaf.relX + Math.sin(leaf.phase) * 4.5 + leafWindOffset;
+                        let yFinal = canopyCenterY + leaf.relY + Math.cos(leaf.phase * 0.75) * 3.5;
+                        drawHeart(xFinal, yFinal, leaf.currentSize, leaf.color);
+                    }
+                }
+
+                if (currentLeavesOnScreen > 50 && !textStarted) {
+                    textStarted = true;
+                    setTimeout(typeText, 250);
+                }
+
+                // --- CONFIGURACIÓN DE MÁXIMA DENSIDAD DE REGALOS ---
+                if (skyProgress > 0.35) {
+                    // Límite aumentado a 26 regalos simultáneos y probabilidad a 0.09
+                    if (fallingGifts.length < 26 && Math.random() < 0.09) {
+                        fallingGifts.push(new Present());
+                    }
+                    if (fireworkRockets.length < 2 && Math.random() < 0.016) {
+                        fireworkRockets.push(new FireworkRocket());
+                    }
+                }
+            }
+
+            for (let i = fireworkRockets.length - 1; i >= 0; i--) {
+                let rocket = fireworkRockets[i];
+                rocket.update();
+                if (!rocket.alive) {
+                    fireworkRockets.splice(i, 1);
+                } else {
+                    rocket.draw();
+                }
+            }
+
+            ctx.save();
+            ctx.shadowBlur = 12;
+            for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+                let p = fireworkParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.035; 
+                p.vx *= 0.985; 
+                p.vy *= 0.985;
+                p.alpha -= p.decay;
+                ctx.shadowColor = p.color;
+
+                if (p.alpha <= 0) {
+                    fireworkParticles.splice(i, 1);
+                } else {
+                    ctx.globalAlpha = p.alpha;
+                    drawHeart(p.x, p.y, p.size, p.color);
+                }
+            }
+            ctx.restore();
+
+            for (let gift of fallingGifts) {
+                gift.update();
+                gift.draw();
+            }
+
+            requestAnimationFrame(animationFrameLoop);
+        }
+
+        // --- CONTROLADOR TÁCTIL ---
+        function handleUserTouch(clientX, clientY) {
+            for (let i = 0; i < fallingGifts.length; i++) {
+                let gift = fallingGifts[i];
+                let distance = Math.hypot(clientX - gift.x, clientY - gift.y);
+
+                if (distance < 55) { 
+                    document.getElementById("modal-text").innerText = gift.wish;
+                    document.getElementById("gift-modal").classList.add("active");
+
+                    for (let k = 0; k < 15; k++) {
+                        fireworkParticles.push({
+                            x: gift.x, y: gift.y,
+                            vx: (Math.random() - 0.5) * 6,
+                            vy: (Math.random() - 0.5) * 6,
+                            alpha: 1,
+                            color: '#ffeb3b',
+                            decay: 0.03,
+                            size: 2.5
+                        });
+                    }
+                    fallingGifts.splice(i, 1);
+                    break;
+                }
+            }
+        }
+
+        window.addEventListener('touchstart', (e) => {
+            if(e.touches.length > 0) {
+                handleUserTouch(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            handleUserTouch(e.clientX, e.clientY);
+        });
+
+        function closeModal() {
+            document.getElementById("gift-modal").classList.remove("active");
+        }
+
+        resize();
+        animationFrameLoop();
+    </script>
+</body>
+</html>
